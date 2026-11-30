@@ -37,8 +37,9 @@ def image_resource(pkg, path):
     return ident,width,height
 
 
-def picture_new(pkg):
-    ident = pkg.new_id("hp:pic")
+def picture_new(pkg, *, ident=None):
+    if ident is None:
+        ident = pkg.new_id("hp:pic")
     p = E.Element(q("hp:pic"),id=ident,zOrder="0",numberingType="PICTURE",textWrap="SQUARE",textFlow="BOTH_SIDES",
                   lock="0",dropcapstyle="None",href="",groupLevel="0",instid=ident,reverse="0")
     E.SubElement(p,q("hp:offset"),x="0",y="0")

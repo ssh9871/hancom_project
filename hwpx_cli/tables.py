@@ -8,15 +8,20 @@ from .editing import mm, new_paragraph, require, clone_definition, color
 from .package import HEADER, HwpxError, NS, q
 
 
-def cell_new(pkg, template=None, text=""):
+def cell_element():
     cell = E.Element(q("hp:tc"), name="", header="0", hasMargin="1", protect="0", editable="0", dirty="0", borderFillIDRef="1")
-    sub = E.SubElement(cell, q("hp:subList"), id="", textDirection="HORIZONTAL", lineWrap="BREAK", vertAlign="CENTER",
-                       linkListIDRef="0", linkListNextIDRef="0", textWidth="0", textHeight="0", hasTextRef="0", hasNumRef="0")
-    sub.append(new_paragraph(pkg, template, text))
+    E.SubElement(cell, q("hp:subList"), id="", textDirection="HORIZONTAL", lineWrap="BREAK", vertAlign="CENTER",
+                 linkListIDRef="0", linkListNextIDRef="0", textWidth="0", textHeight="0", hasTextRef="0", hasNumRef="0")
     E.SubElement(cell, q("hp:cellAddr"), colAddr="0", rowAddr="0")
     E.SubElement(cell, q("hp:cellSpan"), colSpan="1", rowSpan="1")
     E.SubElement(cell, q("hp:cellSz"), width="1", height="1")
     E.SubElement(cell, q("hp:cellMargin"), left="283", right="283", top="141", bottom="141")
+    return cell
+
+
+def cell_new(pkg, template=None, text=""):
+    cell = cell_element()
+    cell.find(q("hp:subList")).append(new_paragraph(pkg, template, text))
     return cell
 
 

@@ -1,14 +1,17 @@
 """Command line boundary; every mutation uses the same validated commit path."""
 
 import argparse
+from collections import Counter
 from getpass import getpass
 import json
 from pathlib import Path
+from sqlite3 import Error as SQLiteError
 import sys
 
 from . import editing
 from .creation import create_blank
 from .controls import control_create, control_edit, styles
+from .conversion import convert_hwp
 from .calculation import evaluate
 from .clipboard import copy_node, paste_html
 from .shapes import shape_create, shape_edit
@@ -39,6 +42,13 @@ def parser():
     c = sub.add_parser("create", help="Create a blank document without a template")
     c.add_argument("--output", required=True)
     c.add_argument("--template", help="Optionally copy an existing HWPX instead")
+    c = sub.add_parser("convert", help="Convert binary HWP 5.x files to editable HWPX")
+    c.add_argument("inputs", nargs="+", type=Path, metavar="HWP_OR_DIR")
+    destinations = c.add_mutually_exclusive_group(required=True)
+    destinations.add_argument("--output", type=Path, help="New HWPX path for a single input file")
+    destinations.add_argument("--output-dir", type=Path, help="Destination directory for multiple files or folders")
+    c.add_argument("--recursive", action="store_true", help="Include subdirectories and preserve their relative paths")
+    c.epilog = "본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다."
     for op in ("inspect", "validate", "find", "copy", "apply", "history"):
         c = sub.add_parser(op)
         c.add_argument("file", type=Path)
@@ -161,6 +171,44 @@ def apply_batch(pkg, operations, output, *, in_place=False, password=None):
     return result
 
 
+def convert_files(args):
+    if args.output is not None and (len(args.inputs) != 1 or args.inputs[0].is_dir() or args.recursive):
+        raise HwpxError("--output requires one HWP input file; use --output-dir for batch conversion")
+    jobs = []
+    for source in args.inputs:
+        if args.output_dir is not None and source.is_dir():
+            entries = source.rglob("*") if args.recursive else source.iterdir()
+            matches = sorted(path for path in entries if path.suffix.lower() == ".hwp" and path.is_file())
+            if not matches:
+                jobs.append((source, None))
+            for path in matches:
+                jobs.append((path, args.output_dir / path.relative_to(source).with_suffix(".hwpx")))
+        else:
+            output = args.output if args.output is not None else args.output_dir / source.with_suffix(".hwpx").name
+            jobs.append((source, output))
+    jobs = list(dict.fromkeys((source.absolute(), output.absolute() if output is not None else None)
+                              for source, output in jobs))
+    destinations = Counter(str(output.resolve()).casefold() for _, output in jobs if output is not None)
+    results = []
+    for source, output in jobs:
+        try:
+            if output is None:
+                raise HwpxError("No .hwp files found in the input directory")
+            if source.suffix.lower() != ".hwp" or output.suffix.lower() != ".hwpx":
+                raise HwpxError("Conversion requires .hwp input and .hwpx output")
+            if destinations[str(output.resolve()).casefold()] > 1:
+                raise HwpxError("Multiple inputs map to the same HWPX output")
+            if output.exists():
+                raise HwpxError("Output already exists")
+            data, warnings = convert_hwp(read_file(source))
+            result = save(output, data, command="convert")
+            results.append({"input": str(source), **result, "warnings": warnings})
+        except (ValueError, OSError, SQLiteError) as exc:
+            results.append({"input": str(source), "output": str(output) if output is not None else None, "error": str(exc)})
+    converted = sum("error" not in result for result in results)
+    return {"converted": converted, "failed": len(results) - converted, "files": results}
+
+
 def run(args):
     if args.command == "mcp":
         try:
@@ -176,6 +224,8 @@ def run(args):
         data = read_file(args.template) if args.template else create_blank()
         password = getpass("Template HWPX password: ") if is_encrypted(data) else None
         return save(args.output, data, command="create",password=password)
+    if args.command == "convert":
+        return convert_files(args)
     if args.file.suffix.lower() != ".hwpx":
         raise HwpxError("Only .hwpx input is supported")
     if args.command == "history":
@@ -236,7 +286,7 @@ def main(argv=None):
         result = run(args)
         if result is not None:
             print(json.dumps(result, ensure_ascii=True, indent=2))
-        return 0
+        return 2 if args.command == "convert" and result["failed"] else 0
     except (ValueError, OSError, TypeError, KeyError, OverflowError) as exc:
         print(json.dumps({"error":str(exc)},ensure_ascii=True),file=sys.stderr)
         return 2

@@ -68,7 +68,8 @@ def text_of(paragraph):
             result.append(t.text or "")
             for child in t:
                 tag = local_name(child)
-                result.append("\n" if tag == "lineBreak" else "\t" if tag == "tab" else "\ufffc")
+                if tag not in ("markpenBegin", "markpenEnd"):
+                    result.append("\n" if tag == "lineBreak" else "\t" if tag == "tab" else "\ufffc")
                 result.append(child.tail or "")
     return "".join(result)
 
@@ -187,11 +188,11 @@ class Package:
             raise HwpxError(f"Expected {tag}, found {local_name(node)}")
         return name, node
 
-    def mark(self, name):
+    def mark(self, name, *, keep_line_layout=False):
         if self.signed:
             raise HwpxError("Editing signed packages is not supported")
         self.dirty.add(name)
-        if name in self.sections:
+        if name in self.sections and not keep_line_layout:
             # Layout changes can affect every following paragraph, including table cells.
             for layout in self.tree(name).iter(q("hp:linesegarray")):
                 layout.getparent().remove(layout)
@@ -242,6 +243,7 @@ class Package:
             if len(ids) != len(set(ids)):
                 raise HwpxError(f"Duplicate {tag} ID")
             definitions[attr] = set(ids)
+        definitions["borderFillIDRef"].add("0")
         for name in self.sections:
             for node in self.tree(name).iter():
                 for attr, ids in definitions.items():
@@ -250,6 +252,8 @@ class Package:
                         raise HwpxError(f"Dangling {attr}={value} in {name}")
                 if node.tag == q("hc:img") and node.get("binaryItemIDRef") not in self.items:
                     raise HwpxError("Dangling image reference")
+                if node.tag == q("hp:ole") and node.get("binaryItemIDRef") and node.get("binaryItemIDRef") not in self.items:
+                    raise HwpxError("Dangling OLE reference")
                 if node.tag == q("hp:tbl"):
                     from .tables import grid
                     grid(node)

@@ -42,7 +42,15 @@ def write_text(t, value):
         c.tail = parts[index + 1]
 
 
+def highlight_only(t):
+    return bool(len(t)) and not t.text and all(
+        local_name(child) in ("markpenBegin", "markpenEnd") and not child.tail for child in t
+    )
+
+
 def t_text(t):
+    if highlight_only(t):
+        return ""
     require(all(local_name(c) in ("lineBreak", "tab") for c in t),
             "Unsupported inline element in selected paragraph")
     return (t.text or "") + "".join(("\n" if local_name(c) == "lineBreak" else "\t")
@@ -50,7 +58,7 @@ def t_text(t):
 
 
 def text_nodes(p):
-    return [t for r in p.findall(q("hp:run")) for t in r.findall(q("hp:t"))]
+    return [t for r in p.findall(q("hp:run")) for t in r.findall(q("hp:t")) if not highlight_only(t)]
 
 
 def replace_range(pkg, target, start, end, value):
@@ -69,7 +77,7 @@ def replace_range(pkg, target, start, end, value):
         for child in run:
             if child.tag == q("hp:t"):
                 position += len(t_text(child))
-            elif local_name(child) in ("pic","tbl","equation","rect","line","ellipse","container"):
+            elif local_name(child) in ("pic","tbl","equation","rect","line","ellipse","container","ole"):
                 require(not start < position < end,"Range crosses an inline object; use explicit object editing")
     if not nodes:
         r = p.find(q("hp:run"))
@@ -162,6 +170,8 @@ def paragraph_edit(pkg, op, target, text="", offset=0):
         require(all(all(c.tag == q("hp:t") for c in r) for r in p.findall(q("hp:run"))),
                 "Split/merge currently requires a text-only paragraph")
         if op == "split":
+            require(not p.xpath(".//hp:markpenBegin | .//hp:markpenEnd", namespaces=NS),
+                    "Splitting highlighted paragraphs is not yet supported")
             require(0 <= offset <= len(text_of(p)), "Split offset out of bounds")
             node = E.Element(q("hp:p"), dict(p.attrib))
             node.set("id", pkg.new_id("hp:p"))

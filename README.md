@@ -37,6 +37,8 @@ MCP가 필요 없으면 설치 인수를 `.`으로 바꿉니다. 위 명령은 �
 | 명령 | 하는 일 |
 |---|---|
 | `create --output <결과.hwpx>` | 빈 문서 생성. `--template <원본.hwpx>`로 양식 복제 가능 |
+| `convert <원본.hwp> --output <결과.hwpx>` | 바이너리 HWP 5.x 한 개를 편집 가능한 HWPX로 변환 |
+| `convert <파일·폴더...> --output-dir <폴더>` | 여러 HWP를 일괄 변환. `--recursive`로 하위 폴더 포함 |
 | `inspect <문서.hwpx>` | 구조·문단·표·개체 주소와 파일 버전 조회 |
 | `find <문서.hwpx> --text <검색어>` | 문단 주소와 문자 범위 조회 |
 | `validate <문서.hwpx>` | 패키지 구조·참조 검사 |
@@ -53,6 +55,25 @@ MCP가 필요 없으면 설치 인수를 `.`으로 바꿉니다. 위 명령은 �
 | `mcp --workspace <폴더>` | 선택 의존성 설치 후 stdio MCP 서버 실행 |
 
 `text`와 `apply`는 `--in-place` 대신 `--output <새.hwpx>`를 사용할 수 있습니다. 기존 출력 파일은 덮어쓰지 않습니다. `--expect-version <SHA-256>`으로 조회 이후 변경된 문서의 편집을 거부할 수 있습니다. 성공 결과는 stdout JSON, 오류는 stderr JSON과 종료 코드 2로 확인합니다.
+
+## HWP를 HWPX로 변환하기
+
+```powershell
+hwpx convert '입력/회의록.hwp' --output 'output/회의록.hwpx'
+hwpx convert '입력/회의록.hwp' '입력/보고서.hwp' --output-dir 'output/converted'
+hwpx convert '입력/문서함' --recursive --output-dir 'output/converted'
+hwpx validate 'output/회의록.hwpx'
+```
+
+폴더의 HWP 파일을 문서별로 처리합니다. `--recursive`를 쓰면 입력 폴더 아래의 상대 경로를 출력에도 유지합니다. 원본과 기존 출력은 덮어쓰지 않습니다. 여러 원본에 동일한 출력 경로가 배정되면 해당 원본을 모두 실패로 기록합니다. stdout JSON의 `files`에서 파일별 출력 경로, 경고, 실패 이유를 확인할 수 있습니다. 처리 중 한 파일이 실패해도 다음 파일로 진행하며, 모든 파일이 성공하면 종료 코드 0, 하나라도 실패하면 2를 반환합니다.
+
+일반 HWP 5.x의 문단과 서식, 줄 배치, 구역과 용지 설정, 표와 병합 셀, 지원되는 내장 그림과 OLE, 직선·사각형·글상자, 바탕쪽, 머리말·꼬리말, 각주·미주 및 수식을 변환합니다. 변환본에는 rhwp가 HWP 5.x 조판 규칙을 적용할 수 있도록 원본 형식과 줄 위치의 UTF-16 기준을 기록합니다. 문단을 편집하면 기존 줄 배치 캐시를 지워 다시 조판합니다.
+
+HWP 3.x, 암호·배포용·DRM·전자서명 문서는 지원 범위에서 제외됩니다. 일부 도형, 복합 개체 및 고급 조판은 단순화되거나 생략될 수 있으며 감지된 항목은 `warnings`에 표시합니다. 저장 전에 HWPX의 XML 구조, 참조 및 표 격자를 검증합니다. 복잡한 문서는 rhwp에서 원본과 변환본의 쪽 나눔이나 화면이 다를 수 있습니다.
+
+rhwp는 CFB의 `FileHeader`, `DocInfo`, `BodyText/SectionN`, `BinData`를 읽어 문서 모델을 만든 뒤 OWPML의 헤더·본문과 리소스를 ZIP에 저장합니다. 한컴오피스는 **다른 이름으로 저장하기**와 별도 일괄 변환기를 제공하며, 공개 HWP 5.0 사양과 OWPML 모델에서 두 파일 형식을 확인할 수 있습니다. CLI는 공개 파일 형식에 따라 Python 표준 라이브러리로 바이너리 레코드를 읽고, 기존 `lxml`·`zipfile` 코드로 HWPX를 생성합니다. [rhwp 입력 파서](https://github.com/edwardkim/rhwp/blob/1a76570e833917d15817415a53c09ad61ab3203f/src/parser/mod.rs) · [rhwp HWPX 출력](https://github.com/edwardkim/rhwp/blob/1a76570e833917d15817415a53c09ad61ab3203f/src/serializer/hwpx/mod.rs) · [한컴 저장 도움말](https://help.hancom.com/hoffice130/ko-KR/Hwp/file/save_as/save_as.htm) · [한컴 일괄 변환기](https://download.hancom.com/support/faqCenter/faq/detail/3128) · [한컴 파일 형식 공개 자료](https://swlab.hancom.com/support/downloadCenter/hwpOwpml) · [한컴 OWPML 모델](https://github.com/hancom-io/hwpx-owpml-model)
+
+본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.
 
 ## MCP로 에이전트 연결
 
@@ -311,7 +332,7 @@ MCP 선택 의존성 없이 설치하면 MCP 테스트는 건너뜁니다. 브�
 
 처음 작업하는 에이전트는 [AGENTS.md](AGENTS.md)를 읽고 설치 → `inspect/find` → 연산 선택 → 새 경로 저장 → `validate` 순서로 진행합니다. 작업 파일의 주소·서식 ID를 다른 문서에 재사용하지 마세요.
 
-- 입력은 `.hwpx`입니다. 바이너리 `.hwp`와 전자서명 문서 편집은 지원하지 않습니다.
+- 편집 입력은 `.hwpx`입니다. 바이너리 `.hwp`는 `convert`로 변환한 뒤 편집할 수 있습니다. 전자서명 문서 편집은 지원하지 않습니다.
 - 문단 간 텍스트 범위, 필드·책갈피/개체 경계를 가로지르는 일부 편집은 거부합니다. 구조 변경 후 주소를 다시 조회하세요.
 - 수식 크기는 직접 지정하며, 표 계산 결과는 한 번 기록합니다. 자동 재계산·모든 한컴 수식 의미 일치는 보장하지 않습니다.
 - 미리보기 텍스트·썸네일은 갱신하지 않습니다. 구조 검증 성공은 한컴과 동일한 조판을 보장하지 않으므로 최종 문서는 뷰어와 실제 사용할 편집기에서 확인하세요.
