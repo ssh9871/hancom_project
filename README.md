@@ -161,6 +161,38 @@ Claude Code에서 프로젝트를 연 뒤 `/mcp`로 연결 상태를 확인합�
 
 `output`은 새 파일 경로이며, 현재 작업 파일을 갱신하려면 `in_place: true`를 지정합니다. 제자리 저장은 CLI의 `history`에서 되돌릴 수 있습니다.
 
+## 수업 개요서 스킬 설치와 사용
+
+### 1. HWPX MCP 먼저 설치
+
+[처음 설치하기](#처음-설치하기-windows-powershell)에서 `.[mcp]`로 패키지를 설치한 뒤, [Codex CLI 등록 절차](#codex-cli)에 따라 `hwpx` 서버를 등록합니다. `codex mcp list`에 `hwpx`가 표시되는지 확인하고, Codex에서 `hwpx_operations`를 호출해 서버가 응답하는지 확인합니다.
+
+### 2. 수업 개요서 스킬 설치
+
+저장소 루트에서 아래 PowerShell 명령을 실행하면 `SKILL.md`와 `references/`를 Codex의 사용자 스킬 경로에 복사합니다. 이미 다른 경로에 같은 스킬을 설치했다면 `$hwpxSkillDir`에 기존 설치 폴더를 지정해 그 사본을 갱신하세요. [Codex 스킬 경로 안내](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills)
+
+```powershell
+$hwpxSkillDir = Join-Path $HOME '.agents/skills/hwpx-lesson-outline'
+New-Item -ItemType Directory -Path $hwpxSkillDir -Force | Out-Null
+Copy-Item -Path 'skills/hwpx-lesson-outline/*' -Destination $hwpxSkillDir -Recurse -Force
+Test-Path -LiteralPath (Join-Path $hwpxSkillDir 'SKILL.md')
+Test-Path -LiteralPath (Join-Path $hwpxSkillDir 'references/forms.md')
+```
+
+두 확인 명령이 모두 `True`를 반환하면 Codex에서 저장소를 열고 `$hwpx-lesson-outline`을 선택합니다. 스킬이 표시되지 않으면 Codex를 다시 시작합니다.
+
+### 3. 자료와 기준 양식을 지정해 실행
+
+Codex에 입력 자료, 사용할 양식, 출력 경로를 지정합니다. `docs/`의 예시 자료와 양식은 새 체크아웃에 포함되지 않으므로 자신의 입력 파일과 기준 HWP 또는 HWPX를 준비하세요. HWP 변환과 기준 양식 복제에는 설치한 가상환경의 CLI를 사용합니다.
+
+```text
+$hwpx-lesson-outline로 자료/교안.pdf를 한 과정으로 정리해 줘.
+양식/송파런_강의_진행형.hwp를 기준으로 사용하고,
+디자인을 보존한 편집 가능한 HWPX를 output/수업계획안.hwpx에 저장해 줘.
+```
+
+지원 양식은 DORO 프로그램 개요서, DORO 구버전 프로그램 제안서, 송파런 일정 안내형, 송파런 강의 진행형입니다. [스킬 원본](skills/hwpx-lesson-outline/SKILL.md) · [양식과 검증 기준](skills/hwpx-lesson-outline/references/forms.md)
+
 ## 편집 실습: 생성부터 표·그림·Undo/Redo까지
 
 로컬 보고서의 실습 명령과 배치를 저장소만으로 실행할 수 있게 옮겼습니다. 아래 블록을 **위에서부터 순서대로** 실행하세요. 매번 새 출력 폴더를 만들므로 반복 실행해도 이전 결과를 덮어쓰지 않습니다. 주소는 이 실습에서 생성한 문서 전용이며 다른 문서에서는 `inspect/find` 결과를 사용합니다.

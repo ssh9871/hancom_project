@@ -12,3 +12,9 @@
 - `docs/`, `archive/`, `vendor/rhwp/`는 로컬 전용이며 없어도 설치·실습·테스트가 동작해야 한다. 새 생성물은 Git에서 제외된 `output/`에 둔다. 원본·백업·히스토리를 허락 없이 삭제하지 않는다.
 - 뷰어는 저장소에서 `python -m viewer.server <파일> --open`으로 실행한다. 포함된 WASM·폰트로 실행 가능하며 Rust/Docker는 렌더러를 재빌드할 때만 필요하다.
 - 변경 검증은 가상환경 Python으로 `-m unittest discover -s tests -v`, `-m unittest discover -s viewer/tests -v`를 실행한다. 넓은 CLI 통합 검사는 `tests/integration/spec_cli_check.py <새 출력폴더>`다. MCP 테스트를 포함하려면 `.[mcp]`가 필요하다.
+
+## 수업 개요서 스킬 설치와 사용
+
+1. 스킬을 설치하기 전에 가상환경에 `.[mcp]`를 설치한다. [README의 Codex MCP 등록 절차](README.md#codex-cli)에 따라 `hwpx`를 등록하고, `codex mcp list`와 `hwpx_operations`로 등록과 응답을 확인한다.
+2. [수업 개요서 스킬 설치와 사용](README.md#수업-개요서-스킬-설치와-사용)의 명령으로 `skills/hwpx-lesson-outline/` 전체를 Codex 사용자 스킬 경로에 복사한다. `SKILL.md`와 `references/forms.md`가 함께 설치됐는지 확인한다.
+3. Codex에서 `$hwpx-lesson-outline`을 호출하고 수업 자료, 출력할 양식, 기준 HWP/HWPX를 지정한다. 양식 복제본을 편집하고, 새 HWPX를 `output/`에 저장한다. 구조 검증과 화면 조판 비교는 [스킬의 양식별 기준](skills/hwpx-lesson-outline/references/forms.md)을 따른다.
