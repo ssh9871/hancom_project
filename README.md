@@ -89,23 +89,42 @@ $hwpxPython = (Resolve-Path .venv/Scripts/python.exe).Path
 $hwpxWorkspace = (Get-Location).Path
 ```
 
-`--workspace`는 문서와 삽입할 이미지 경로의 기준이자 접근 가능한 폴더입니다. 해당 폴더 안의 상대 경로와 절대 경로를 사용할 수 있습니다. Linux/macOS에서는 `.venv/bin/python`의 절대 경로를 사용합니다. 비밀번호로 보호된 문서는 대화형 CLI로 편집합니다.
+Linux/macOS에서는 아래처럼 준비합니다.
+
+```sh
+hwpx_python="$PWD/.venv/bin/python"
+"$hwpx_python" -m pip install '.[mcp]'
+hwpx_workspace="$PWD"
+```
+
+`--workspace`는 문서와 삽입할 이미지 경로의 기준이자 접근 가능한 폴더입니다. 해당 폴더 안의 상대 경로와 절대 경로를 사용할 수 있습니다. 비밀번호로 보호된 문서는 대화형 CLI로 편집합니다.
 
 ### Codex CLI
 
-Codex CLI가 설치된 환경에서 공통 준비와 같은 PowerShell 세션으로 실행합니다.
+Codex CLI가 설치된 환경에서 공통 준비와 같은 셸 세션에서 실행합니다.
 
 ```powershell
 codex mcp add hwpx -- $hwpxPython -m hwpx_cli mcp --workspace $hwpxWorkspace
 codex mcp list
 ```
 
+```sh
+codex mcp add hwpx -- "$hwpx_python" -m hwpx_cli mcp --workspace "$hwpx_workspace"
+codex mcp list
+```
+
 ### Claude Code
 
-Claude Code가 설치된 환경에서 공통 준비와 같은 PowerShell 세션으로 실행합니다. 아래 설정은 현재 프로젝트에서만 사용하는 개인 설정(`local` 범위)입니다.
+Claude Code가 설치된 환경에서 공통 준비와 같은 셸 세션에서 실행합니다. 아래 설정은 현재 프로젝트에서만 사용하는 개인 설정(`local` 범위)입니다.
 
 ```powershell
 claude mcp add --transport stdio --scope local hwpx -- $hwpxPython -m hwpx_cli mcp --workspace $hwpxWorkspace
+claude mcp list
+claude mcp get hwpx
+```
+
+```sh
+claude mcp add --transport stdio --scope local hwpx -- "$hwpx_python" -m hwpx_cli mcp --workspace "$hwpx_workspace"
 claude mcp list
 claude mcp get hwpx
 ```
@@ -163,31 +182,57 @@ Claude Code에서 프로젝트를 연 뒤 `/mcp`로 연결 상태를 확인합�
 
 ## 수업 개요서 스킬 설치와 사용
 
-### 1. HWPX MCP 먼저 설치
+Claude Code, Codex, Cursor 등에서는 HWPX MCP를 먼저 연결한 뒤 같은 [Agent Skills](https://agentskills.io/specification) 폴더를 설치합니다. 스킬 로더가 없는 에이전트에서는 `SKILL.md`와 양식 가이드를 직접 읽도록 요청하세요.
 
-[처음 설치하기](#처음-설치하기-windows-powershell)에서 `.[mcp]`로 패키지를 설치한 뒤, [Codex CLI 등록 절차](#codex-cli)에 따라 `hwpx` 서버를 등록합니다. `codex mcp list`에 `hwpx`가 표시되는지 확인하고, Codex에서 `hwpx_operations`를 호출해 서버가 응답하는지 확인합니다.
+### 1. HWPX MCP 설치와 연결 확인
 
-### 2. 수업 개요서 스킬 설치
+1. [처음 설치하기](#처음-설치하기-windows-powershell)에 따라 저장소를 클론하고, 가상환경에 `pip install ".[mcp]"`로 HWPX MCP와 CLI를 함께 설치합니다.
+2. [MCP 연결 방법](#mcp로-에이전트-연결)에 따라 사용할 에이전트에 로컬 stdio 서버 `hwpx`를 등록합니다. Codex와 Claude Code는 각각의 등록 명령을, 그 외 에이전트는 공통 설정의 Python 경로와 인수를 사용합니다.
+3. 에이전트에서 `hwpx_operations`를 호출해 편집 연산이 반환되는지 확인한 뒤 스킬을 설치합니다.
 
-저장소 루트에서 아래 PowerShell 명령을 실행하면 `SKILL.md`와 `references/`를 Codex의 사용자 스킬 경로에 복사합니다. 이미 다른 경로에 같은 스킬을 설치했다면 `$hwpxSkillDir`에 기존 설치 폴더를 지정해 그 사본을 갱신하세요. [Codex 스킬 경로 안내](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills)
+에이전트가 수업 자료와 기준 양식을 읽고 결과 경로에 쓸 수 있어야 합니다. 원격 에이전트는 실행 환경에 저장소·Python·작업 파일을 준비합니다. HWP→HWPX 변환은 함께 설치한 CLI를 사용합니다. 로컬 stdio MCP를 지원하지 않는 환경에서 셸을 쓸 수 있다면 CLI로 편집하고, CLI와 MCP를 모두 실행할 수 없다면 양식에 넣을 문구의 초안까지 작성할 수 있습니다. 최종 HWPX의 조판 비교에는 뷰어 또는 한컴오피스로 페이지를 확인할 수 있는 환경이 필요합니다.
 
-```powershell
-$hwpxSkillDir = Join-Path $HOME '.agents/skills/hwpx-lesson-outline'
-New-Item -ItemType Directory -Path $hwpxSkillDir -Force | Out-Null
-Copy-Item -Path 'skills/hwpx-lesson-outline/*' -Destination $hwpxSkillDir -Recurse -Force
-Test-Path -LiteralPath (Join-Path $hwpxSkillDir 'SKILL.md')
-Test-Path -LiteralPath (Join-Path $hwpxSkillDir 'references/forms.md')
+### 2. 스킬 설치 또는 직접 불러오기
+
+Node.js 22.20 이상에서 아래 명령을 실행하면 설치된 에이전트를 감지합니다. 설치 대상을 직접 지정하려면 `-a claude-code -a codex`처럼 에이전트 이름을 추가하세요. 기본 범위는 현재 프로젝트이며, 사용자 범위로 설치하려면 `-g`를 추가하세요. [skills CLI와 지원 에이전트](https://github.com/vercel-labs/skills#supported-agents)
+
+```sh
+npx skills add ssh9871/hancom_project --skill hwpx-lesson-outline
 ```
 
-두 확인 명령이 모두 `True`를 반환하면 Codex에서 저장소를 열고 `$hwpx-lesson-outline`을 선택합니다. 스킬이 표시되지 않으면 Codex를 다시 시작합니다.
+직접 설치하려면 `skills/hwpx-lesson-outline/` 전체를 아래 스킬 디렉터리 중 하나에 복사합니다. 복사 후 `hwpx-lesson-outline/SKILL.md`와 `hwpx-lesson-outline/references/forms.md`가 함께 있어야 합니다. 기존 설치를 갱신할 때는 기존 사본의 위치를 사용하세요.
+
+| 에이전트 | 프로젝트 스킬 디렉터리 | 사용자 스킬 디렉터리 | 호출 |
+|---|---|---|---|
+| Claude Code | `.claude/skills/` | `~/.claude/skills/` | `/hwpx-lesson-outline` |
+| Codex | `.agents/skills/` | `~/.agents/skills/` | `$hwpx-lesson-outline` |
+| 기타 Agent Skills 지원 에이전트 | 해당 제품의 스킬 디렉터리 | 해당 제품의 사용자 스킬 디렉터리 | 제품의 스킬 선택기 또는 이름 지정 |
+
+[Claude Code 스킬 문서](https://code.claude.com/docs/en/skills) · [Codex 스킬 문서](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills)
+
+아래 예시는 체크아웃 루트에서 Claude Code 프로젝트에 직접 설치합니다. Codex에서는 `.claude/skills`를 `.agents/skills`로 바꾸세요.
+
+```powershell
+$hwpxSkillDir = '.claude/skills/hwpx-lesson-outline'
+New-Item -ItemType Directory -Path $hwpxSkillDir -Force | Out-Null
+Copy-Item -Path 'skills/hwpx-lesson-outline/*' -Destination $hwpxSkillDir -Recurse -Force
+```
+
+```sh
+hwpx_skill_dir=.claude/skills/hwpx-lesson-outline
+mkdir -p "$hwpx_skill_dir"
+cp -R skills/hwpx-lesson-outline/. "$hwpx_skill_dir/"
+```
+
+설치 후 에이전트에서 프로젝트를 열고 스킬을 호출합니다. 스킬이 표시되지 않으면 새 세션을 시작하세요. 스킬 로더가 없으면 복사 없이 `skills/hwpx-lesson-outline/SKILL.md`와 `skills/hwpx-lesson-outline/references/forms.md`를 읽고 따르도록 지시하세요. 로컬 파일 접근이 없는 에이전트에는 두 파일을 첨부할 수 있습니다.
 
 ### 3. 자료와 기준 양식을 지정해 실행
 
-Codex에 입력 자료, 사용할 양식, 출력 경로를 지정합니다. `docs/`의 예시 자료와 양식은 새 체크아웃에 포함되지 않으므로 자신의 입력 파일과 기준 HWP 또는 HWPX를 준비하세요. HWP 변환과 기준 양식 복제에는 설치한 가상환경의 CLI를 사용합니다.
+에이전트에 수업 자료, 양식 종류, 기준 HWP/HWPX와 출력 경로를 지정합니다. `docs/`의 예시 자료와 양식은 새 체크아웃에 포함되지 않으므로 자신의 파일을 준비하세요. 작업 프로젝트와 `hancom_project` 체크아웃이 다른 위치에 있으면 체크아웃 경로도 알려 주세요.
 
 ```text
-$hwpx-lesson-outline로 자료/교안.pdf를 한 과정으로 정리해 줘.
-양식/송파런_강의_진행형.hwp를 기준으로 사용하고,
+hwpx-lesson-outline 스킬로 자료/교안.pdf를 한 과정으로 정리해 줘.
+송파런 강의 진행형으로 작성하고 양식/송파런_강의_진행형.hwp를 기준으로 사용해 줘.
 디자인을 보존한 편집 가능한 HWPX를 output/수업계획안.hwpx에 저장해 줘.
 ```
 

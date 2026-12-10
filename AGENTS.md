@@ -15,6 +15,6 @@
 
 ## 수업 개요서 스킬 설치와 사용
 
-1. 스킬을 설치하기 전에 가상환경에 `.[mcp]`를 설치한다. [README의 Codex MCP 등록 절차](README.md#codex-cli)에 따라 `hwpx`를 등록하고, `codex mcp list`와 `hwpx_operations`로 등록과 응답을 확인한다.
-2. [수업 개요서 스킬 설치와 사용](README.md#수업-개요서-스킬-설치와-사용)의 명령으로 `skills/hwpx-lesson-outline/` 전체를 Codex 사용자 스킬 경로에 복사한다. `SKILL.md`와 `references/forms.md`가 함께 설치됐는지 확인한다.
-3. Codex에서 `$hwpx-lesson-outline`을 호출하고 수업 자료, 출력할 양식, 기준 HWP/HWPX를 지정한다. 양식 복제본을 편집하고, 새 HWPX를 `output/`에 저장한다. 구조 검증과 화면 조판 비교는 [스킬의 양식별 기준](skills/hwpx-lesson-outline/references/forms.md)을 따른다.
+1. 먼저 가상환경에 `.[mcp]`를 설치하고, [에이전트별 MCP 연결 방법](README.md#mcp로-에이전트-연결)에 따라 `hwpx`를 등록한 뒤 `hwpx_operations` 응답을 확인한다. 로컬 stdio MCP를 지원하지 않는 환경에서 셸을 쓸 수 있으면 CLI를 사용한다.
+2. [수업 개요서 스킬 설치와 사용](README.md#수업-개요서-스킬-설치와-사용)에 따라 `skills/hwpx-lesson-outline/` 전체를 에이전트의 스킬 경로에 설치한다. 스킬을 자동으로 읽지 않는 에이전트에는 저장소의 `SKILL.md` 경로를 지정한다.
+3. 수업 자료, 양식 종류, 기준 HWP/HWPX와 출력 경로를 지정해 호출한다. 양식 복제본을 편집하고, 기본적으로 새 HWPX를 `output/`에 저장한다. 구조 검증과 화면 조판 비교는 [스킬의 양식별 기준](skills/hwpx-lesson-outline/references/forms.md)을 따른다.
